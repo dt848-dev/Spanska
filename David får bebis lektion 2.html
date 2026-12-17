@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Pretérito Indefinido - ir, ser, estar & tener</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        .task-card { transition: all 0.2s ease-in-out; }
+        .task-card:not(.locked):hover { transform: translateY(-3px); }
+        
+        .flip-card { perspective: 1000px; }
+        .flip-card-inner { transition: transform 0.4s; transform-style: preserve-3d; }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { backface-visibility: hidden; }
+        .flip-card-back { transform: rotateY(180deg); }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .shake-warning {
+            animation: shake 0.4s ease-in-out;
+            border-color: #ef4444 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans min-h-screen text-slate-800 pb-12">
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-rose-600 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 font-medium text-sm border border-rose-400">
+        <i class="fa-solid fa-ban text-lg"></i>
+        <span id="toastMessage">Inklistring är avstängd! Skriv svaren själv för bästa träning.</span>
+    </div>
+
+    <!-- TOP BAR / HEADER -->
+    <header class="bg-indigo-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-amber-400"></i> El Pretérito Indefinido
+                </h1>
+                <p class="text-indigo-200 text-sm">Lektionsmeny: Oregelbundna verb (ir, ser, estar, tener)</p>
+            </div>
+            <!-- Elevprofil -->
+            <div class="flex items-center gap-3">
+                <input type="text" id="studentName" placeholder="Ditt namn..." class="px-3 py-1.5 rounded-lg text-slate-800 text-sm font-medium border-none focus:ring-2 focus:ring-indigo-400 outline-none shadow-inner" oninput="saveName()">
+                <button onclick="resetProgress()" class="text-xs bg-indigo-950 hover:bg-black text-indigo-200 px-2.5 py-1.5 rounded transition" title="Nollställ alla poäng">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 mt-6">
+
+        <!-- PROGRESS & POÄNGBAR -->
+        <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-8">
+            <div class="flex justify-between items-center mb-2">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Din Progress</span>
+                    <h2 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+                        <span id="scoreText">0</span> / 245 <span class="text-sm font-normal text-slate-500">poäng</span>
+                    </h2>
+                </div>
+                <div id="badgeContainer" class="text-right">
+                    <span id="statusBadge" class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                        <i class="fa-solid fa-hourglass-start"></i> Börja med de gröna rätterna!
+                    </span>
+                </div>
+            </div>
+
+            <!-- Progress bar -->
+            <div class="w-full bg-slate-100 rounded-full h-4 overflow-hidden shadow-inner border border-slate-200">
+                <div id="progressBar" class="bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 h-full w-0 transition-all duration-500 rounded-full"></div>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">🔒 <i>Gula rätter låses upp när alla Gröna är klara. Röda rätter låses upp när alla Gula är klara.</i></p>
+        </section>
+
+        <!-- DASHBOARD UPPGIFTER -->
+        <div class="space-y-6">
+
+            <!-- 🟢 GRÖNA RÄTTER (4) -->
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block"></span>
+                    <h3 class="font-bold text-lg text-slate-800">Gröna Rätter <span class="text-xs text-slate-500 font-normal">(Böjningsformer & grunder • Upplåsta från start)</span></h3>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4" id="greenTasks"></div>
+            </div>
+
+            <!-- 🟡 GULA RÄTTER (4) -->
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block"></span>
+                    <h3 class="font-bold text-lg text-slate-800">Gula Rätter <span class="text-xs text-slate-500 font-normal">(Lucktext, ir vs ser & meningar • Kräver alla Gröna)</span></h3>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4" id="yellowTasks"></div>
+            </div>
+
+            <!-- 🔴 RÖDA RÄTTER (2) -->
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="w-3.5 h-3.5 rounded-full bg-rose-500 inline-block"></span>
+                    <h3 class="font-bold text-lg text-slate-800">Röda Rätter <span class="text-xs text-slate-500 font-normal">(Snabbspel & egen text i dåtid • Kräver alla Gula)</span></h3>
+                </div>
+                <div class="grid md:grid-cols-2 gap-4" id="redTasks"></div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- INTERAKTIV MODAL -->
+    <div id="exerciseModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 flex flex-col">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/80 rounded-t-2xl">
+                <div>
+                    <span id="modalCategory" class="text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
+                    <h2 id="modalTitle" class="text-xl font-bold text-slate-800 mt-1"></h2>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-2 text-xl font-bold">&times;</button>
+            </div>
+            
+            <div id="modalBody" class="p-6 flex-1 space-y-4"></div>
+
+            <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3 rounded-b-2xl">
+                <button onclick="closeModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200/60 rounded-xl transition">Stäng</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // FLASHCARDS-DATA (ir/ser, estar, tener i preteritum)
+        const flashcardData = [
+            // IR & SER (samma former!)
+            { front: "ir / ser (yo)", back: "fui", cat: "irser", note: "jag gick / åkte / var" },
+            { front: "ir / ser (tú)", back: "fuiste", cat: "irser", note: "du gick / åkte / var" },
+            { front: "ir / ser (él/ella/Ud.)", back: "fue", cat: "irser", note: "han/hon gick / åkte / var" },
+            { front: "ir / ser (nosotros)", back: "fuimos", cat: "irser", note: "vi gick / åkte / var" },
+            { front: "ir / ser (vosotros)", back: "fuisteis", cat: "irser", note: "ni gick / åkte / var" },
+            { front: "ir / ser (ellos/ellas/Uds.)", back: "fueron", cat: "irser", note: "de gick / åkte / var" },
+            // ESTAR (stam: estuv-)
+            { front: "estar (yo)", back: "estuve", cat: "estar", note: "jag var / befann mig (stam: estuv-)" },
+            { front: "estar (tú)", back: "estuviste", cat: "estar", note: "du var / befann dig" },
+            { front: "estar (él/ella/Ud.)", back: "estuvo", cat: "estar", note: "han/hon var / befann sig" },
+            { front: "estar (nosotros)", back: "estuvimos", cat: "estar", note: "vi var / befann oss" },
+            { front: "estar (vosotros)", back: "estuvisteis", cat: "estar", note: "ni var / befann er" },
+            { front: "estar (ellos/ellas/Uds.)", back: "estuvieron", cat: "estar", note: "de var / befann sig" },
+            // TENER (stam: tuv-)
+            { front: "tener (yo)", back: "tuve", cat: "tener", note: "jag hade (stam: tuv-)" },
+            { front: "tener (tú)", back: "tuviste", cat: "tener", note: "du hade" },
+            { front: "tener (él/ella/Ud.)", back: "tuvo", cat: "tener", note: "han/hon hade" },
+            { front: "tener (nosotros)", back: "tuvimos", cat: "tener", note: "vi hade" },
+            { front: "tener (vosotros)", back: "tuvisteis", cat: "tener", note: "ni hade" },
+            { front: "tener (ellos/ellas/Uds.)", back: "tuvieron", cat: "tener", note: "de hade" }
+        ];
+
+        const tasks = [
+            // Gröna rätter (4 x 20 = 80p)
+            { id: 'task1', color: 'green', points: 20, title: '1. Flashcards: ir, ser, estar, tener', desc: 'Lär dig formerna – obs att ir och ser är identiska!', type: 'flashcards' },
+            { id: 'task2', color: 'green', points: 20, title: '2. Böj alla 4 verben', desc: 'Böj ir/ser, estar och tener i samtliga 6 personformer.', type: 'conjugate_all' },
+            { id: 'task3', color: 'green', points: 20, title: '3. Memory (8 par)', desc: 'Para ihop subjekt + verb med rätt form i preteritum.', type: 'memory_game' },
+            { id: 'task4', color: 'green', points: 20, title: '4. Snabbkoll: 10 former', desc: 'Skriv rätt oregelbunden form i preteritum.', type: 'quick_quiz' },
+
+            // Gula rätter (4 x 25 = 100p)
+            { id: 'task5', color: 'yellow', points: 25, title: '5. Lucktext i meningar', desc: 'Böj ir, ser, estar eller tener i 8 meningar.', type: 'context_gapfill' },
+            { id: 'task6', color: 'yellow', points: 25, title: '6. Flerval: Rätt verb & form', desc: 'Välj rätt alternativ bland ir, ser, estar & tener.', type: 'multiple_choice' },
+            { id: 'task7', color: 'yellow', points: 25, title: '7. Byt till preteritum', desc: 'Skriv om 6 former från presens till preteritum.', type: 'transform_tense' },
+            { id: 'task8', color: 'yellow', points: 25, title: '8. Skriv 5 meningar', desc: 'Skriv 5 egna meningar med de oregelbundna verben.', type: 'write_sentences' },
+
+            // Röda rätter (30 + 35 = 65p)
+            { id: 'task9', color: 'red', points: 30, title: '9. Snabbduellen (60s)', desc: 'Klara 10 böjningar av ir, ser, estar & tener på tid.', type: 'speed_challenge' },
+            { id: 'task10', color: 'red', points: 35, title: '10. Min helg (50 ord)', desc: 'Skriv en kort text i preteritum med minst 5 målverb.', type: 'write_full_text' }
+        ];
+
+        let state = { points: 0, completed: {}, studentName: '' };
+
+        window.onload = () => { loadState(); renderTasks(); updateUI(); setupGlobalPasteBlocker(); };
+
+        function loadState() {
+            const saved = localStorage.getItem('es_preterito_irreg_v1');
+            if (saved) {
+                state = JSON.parse(saved);
+                document.getElementById('studentName').value = state.studentName || '';
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('es_preterito_irreg_v1', JSON.stringify(state));
+        }
+
+        function saveName() {
+            state.studentName = document.getElementById('studentName').value;
+            saveState();
+        }
+
+        function resetProgress() {
+            if (confirm("Vill du nollställa alla dina poäng och låsa om uppgifterna?")) {
+                state.points = 0;
+                state.completed = {};
+                saveState();
+                renderTasks();
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('scoreText').innerText = state.points;
+            const percentage = Math.min(100, (state.points / 245) * 100);
+            document.getElementById('progressBar').style.width = percentage + '%';
+
+            const badge = document.getElementById('statusBadge');
+            if (state.points >= 245) {
+                badge.className = "bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1";
+                badge.innerHTML = `<i class="fa-solid fa-trophy text-amber-500"></i> ¡Maestro de los Irregulares!`;
+            } else if (state.points >= 80) {
+                badge.className = "bg-indigo-100 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1";
+                badge.innerHTML = `<i class="fa-solid fa-fire text-indigo-600"></i> Grymt jobbat med verben!`;
+            } else {
+                badge.className = "bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1";
+                badge.innerHTML = `<i class="fa-solid fa-lock text-amber-600"></i> Börja med de gröna rätterna!`;
+            }
+        }
+
+        function areGreenCompleted() {
+            return !!(state.completed['task1'] && state.completed['task2'] && state.completed['task3'] && state.completed['task4']);
+        }
+
+        function areYellowCompleted() {
+            return !!(state.completed['task5'] && state.completed['task6'] && state.completed['task7'] && state.completed['task8']);
+        }
+
+        function isTaskUnlocked(index) {
+            const task = tasks[index];
+            if (task.color === 'green') return true;
+            if (task.color === 'yellow') return areGreenCompleted();
+            if (task.color === 'red') return areGreenCompleted() && areYellowCompleted();
+            return false;
+        }
+
+        function renderTasks() {
+            const greenContainer = document.getElementById('greenTasks');
+            const yellowContainer = document.getElementById('yellowTasks');
+            const redContainer = document.getElementById('redTasks');
+
+            greenContainer.innerHTML = ''; yellowContainer.innerHTML = ''; redContainer.innerHTML = '';
+
+            tasks.forEach((task, index) => {
+                const isDone = !!state.completed[task.id];
+                const unlocked = isTaskUnlocked(index);
+
+                const card = document.createElement('div');
+                let badgeColor = task.color === 'green' ? 'bg-emerald-100 text-emerald-800' : task.color === 'yellow' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+
+                if (!unlocked) {
+                    const lockMessage = task.color === 'yellow' ? '🔒 Klaras genom alla Gröna' : '🔒 Klaras genom alla Gula';
+                    card.className = "task-card locked bg-slate-50 p-4 rounded-xl border border-slate-200 opacity-60 flex flex-col justify-between";
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="bg-slate-200 text-slate-600 text-xs font-bold px-2 py-0.5 rounded-md">+${task.points} p</span>
+                                <span class="text-slate-400 font-bold text-xs flex items-center gap-1"><i class="fa-solid fa-lock"></i> Låst</span>
+                            </div>
+                            <h4 class="font-bold text-slate-700 text-sm mb-1">${task.title}</h4>
+                            <p class="text-xs text-slate-400 mb-3">${task.desc}</p>
+                        </div>
+                        <button disabled class="w-full text-center py-2 px-3 text-xs font-bold rounded-lg bg-slate-200 text-slate-400 cursor-not-allowed">
+                            ${lockMessage}
+                        </button>
+                    `;
+                } else {
+                    card.className = `task-card bg-white p-4 rounded-xl border ${isDone ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200'} shadow-sm flex flex-col justify-between`;
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="${badgeColor} text-xs font-bold px-2 py-0.5 rounded-md">+${task.points} p</span>
+                                ${isDone ? '<span class="text-emerald-600 font-bold text-xs flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Klar</span>' : ''}
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-sm mb-1">${task.title}</h4>
+                            <p class="text-xs text-slate-500 mb-3">${task.desc}</p>
+                        </div>
+                        <button onclick="openTask('${task.id}')" class="w-full text-center py-2 px-3 text-xs font-bold rounded-lg transition ${isDone ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm'}">
+                            ${isDone ? 'Gör om' : 'Starta'}
+                        </button>
+                    `;
+                }
+
+                if (task.color === 'green') greenContainer.appendChild(card);
+                if (task.color === 'yellow') yellowContainer.appendChild(card);
+                if (task.color === 'red') redContainer.appendChild(card);
+            });
+        }
+
+        function openTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            document.getElementById('modalTitle').innerText = task.title;
+            const catBadge = document.getElementById('modalCategory');
+            catBadge.innerText = `+${task.points} Poäng`;
+            catBadge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${task.color === 'green' ? 'bg-emerald-100 text-emerald-800' : task.color === 'yellow' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`;
+
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = '';
+
+            switch(task.type) {
+                case 'flashcards': renderFlashcards(modalBody, task); break;
+                case 'conjugate_all': renderConjugateAll(modalBody, task); break;
+                case 'memory_game': renderMemoryGame(modalBody, task); break;
+                case 'quick_quiz': renderQuickQuiz(modalBody, task); break;
+                case 'context_gapfill': renderContextGapfill(modalBody, task); break;
+                case 'multiple_choice': renderMultipleChoice(modalBody, task); break;
+                case 'transform_tense': renderTransformTense(modalBody, task); break;
+                case 'write_sentences': renderWriteSentences(modalBody, task); break;
+                case 'speed_challenge': renderSpeedChallenge(modalBody, task); break;
+                case 'write_full_text': renderWriteFullText(modalBody, task); break;
+            }
+
+            document.getElementById('exerciseModal').classList.remove('hidden');
+        }
+
+        function closeModal() { 
+            if (speedTimer) clearInterval(speedTimer);
+            document.getElementById('exerciseModal').classList.add('hidden'); 
+        }
+
+        function completeTask(taskId, points) {
+            const isFirstTime = !state.completed[taskId];
+            if (isFirstTime) {
+                state.points += points;
+                state.completed[taskId] = true;
+                saveState();
+                updateUI();
+                renderTasks();
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            }
+            closeModal();
+        }
+
+        function setupGlobalPasteBlocker() {
+            document.addEventListener('paste', function (e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                    e.preventDefault();
+                    e.target.classList.add('shake-warning');
+                    setTimeout(() => e.target.classList.remove('shake-warning'), 500);
+                    showToast("⛔ Ingen kopiering! Skriv svaren själv för bästa träning.");
+                }
+            }, true);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function norm(s) { 
+            return s.trim().toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/\s+/g, ' '); 
+        }
+
+        function countWords(inputId, counterId) {
+            const elem = document.getElementById(inputId);
+            if (!elem) return;
+            const txt = elem.value.trim();
+            const words = txt ? txt.split(/\s+/).filter(w => w.length > 0).length : 0;
+            const counter = document.getElementById(counterId);
+            if (counter) counter.innerText = `${words} / 50 ord`;
+        }
+
+        function toggleHint(hintId) {
+            const elem = document.getElementById(hintId);
+            if (elem) elem.classList.toggle('hidden');
+        }
+
+        // 🟢 GRÖN 1: Flashcards
+        let currentFlashcardIndex = 0;
+        let currentFlashcardFilter = 'todos';
+
+        function renderFlashcards(container, task) {
+            currentFlashcardIndex = 0;
+            currentFlashcardFilter = 'todos';
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-2">Klicka på kortet för att se rätt form! Tips: De här verben har <b>inga accenttecken</b> i preteritum.</p>
+
+                <div class="flex flex-wrap gap-1.5 mb-4 text-xs font-semibold">
+                    <button onclick="filterCards('todos')" id="filter-todos" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white">Alla (18)</button>
+                    <button onclick="filterCards('irser')" id="filter-irser" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700">ir / ser</button>
+                    <button onclick="filterCards('estar')" id="filter-estar" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700">estar</button>
+                    <button onclick="filterCards('tener')" id="filter-tener" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700">tener</button>
+                </div>
+
+                <div class="flex flex-col items-center">
+                    <div id="flashcardElement" onclick="this.classList.toggle('flipped')" class="flip-card w-full h-48 cursor-pointer">
+                        <div class="flip-card-inner relative w-full h-full shadow-lg rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-indigo-100 flex items-center justify-center text-center p-6">
+                            <div class="flip-card-front absolute inset-0 flex flex-col items-center justify-center p-4">
+                                <span id="cardCat" class="text-[10px] uppercase font-extrabold tracking-wider bg-indigo-200 text-indigo-800 px-2.5 py-0.5 rounded-full mb-2"></span>
+                                <h3 id="cardFront" class="text-3xl font-black text-indigo-900"></h3>
+                                <p class="text-xs text-indigo-400 mt-2"><i class="fa-solid fa-rotate"></i> Klicka för att vända</p>
+                            </div>
+                            <div class="flip-card-back absolute inset-0 bg-indigo-900 text-white rounded-2xl flex flex-col items-center justify-center p-4">
+                                <span class="text-[10px] uppercase font-bold tracking-wider text-indigo-300 mb-1">Pretérito indefinido</span>
+                                <h3 id="cardBack" class="text-3xl font-black text-amber-300"></h3>
+                                <p id="cardNote" class="text-xs text-indigo-200 mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between w-full mt-4 text-xs font-bold">
+                        <button onclick="prevCard()" class="px-3 py-2 bg-slate-200 text-slate-700 rounded-xl hover:bg-slate-300"><i class="fa-solid fa-arrow-left"></i> Föregående</button>
+                        <span id="cardCounter" class="text-slate-500">1 / 18</span>
+                        <button onclick="nextCard()" class="px-3 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700">Nästa <i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+
+                    <div class="w-full flex gap-2 mt-4">
+                        <button onclick="toggleHint('hintFlash')" class="px-3 py-2 bg-amber-100 text-amber-800 font-bold rounded-xl text-xs hover:bg-amber-200 transition">💡 Fusklapp</button>
+                        <button onclick="completeTask('${task.id}', ${task.points})" class="flex-1 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition text-xs">
+                            <i class="fa-solid fa-check-circle"></i> Jag kan formerna nu!
+                        </button>
+                    </div>
+
+                    <div id="hintFlash" class="text-xs bg-amber-50 p-3 rounded-lg border border-amber-200 text-amber-900 hidden mt-2 w-full leading-relaxed">
+                        <b>ir / ser:</b> fui, fuiste, fue, fuimos, fuisteis, fueron<br>
+                        <b>estar:</b> estuve, estuviste, estuvo, estuvimos, estuvisteis, estuvieron<br>
+                        <b>tener:</b> tuve, tuviste, tuvo, tuvimos, tuvisteis, tuvieron
+                    </div>
+                </div>
+            `;
+            updateFlashcard();
+        }
+
+        function getFilteredCards() {
+            if (currentFlashcardFilter === 'todos') return flashcardData;
+            return flashcardData.filter(v => v.cat === currentFlashcardFilter);
+        }
+
+        function filterCards(cat) {
+            currentFlashcardFilter = cat;
+            currentFlashcardIndex = 0;
+            ['todos', 'irser', 'estar', 'tener'].forEach(c => {
+                const btn = document.getElementById(`filter-${c}`);
+                if (btn) btn.className = (c === cat) ? "px-2.5 py-1 rounded-lg bg-indigo-600 text-white" : "px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700";
+            });
+            updateFlashcard();
+        }
+
+        function updateFlashcard() {
+            const cards = getFilteredCards();
+            if (cards.length === 0) return;
+            const card = cards[currentFlashcardIndex];
+            const elem = document.getElementById('flashcardElement');
+            if (elem) elem.classList.remove('flipped');
+            const labelMap = { irser: 'ir / ser', estar: 'estar', tener: 'tener' };
+            document.getElementById('cardFront').innerText = card.front;
+            document.getElementById('cardBack').innerText = card.back;
+            document.getElementById('cardNote').innerText = card.note;
+            document.getElementById('cardCat').innerText = labelMap[card.cat];
+            document.getElementById('cardCounter').innerText = `${currentFlashcardIndex + 1} / ${cards.length}`;
+        }
+
+        function nextCard() {
+            const cards = getFilteredCards();
+            currentFlashcardIndex = (currentFlashcardIndex + 1) % cards.length;
+            updateFlashcard();
+        }
+
+        function prevCard() {
+            const cards = getFilteredCards();
+            currentFlashcardIndex = (currentFlashcardIndex - 1 + cards.length) % cards.length;
+            updateFlashcard();
+        }
+
+        // 🟢 GRÖN 2: Böj ir/ser, estar och tener i alla 6 former
+        function renderConjugateAll(container, task) {
+            const persons = ["yo", "tú", "él/ella/Ud.", "nosotros", "vosotros", "ellos/ellas/Uds."];
+            const verbs = [
+                { id: "irser", label: "ir / ser", badge: "gå / åka / vara", color: "bg-emerald-50 border-emerald-200" },
+                { id: "estar", label: "estar", badge: "stam: estuv-", color: "bg-sky-50 border-sky-200" },
+                { id: "tener", label: "tener", badge: "stam: tuv-", color: "bg-violet-50 border-violet-200" }
+            ];
+
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-3">Böj <b>ir / ser</b>, <b>estar</b> och <b>tener</b> i alla sex personformer i preteritum:</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    ${verbs.map(v => `
+                        <div class="p-3 rounded-xl border ${v.color} space-y-2">
+                            <div class="text-center border-b border-slate-200/70 pb-1.5">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${v.badge}</span>
+                                <h4 class="font-black text-indigo-900 text-sm">${v.label}</h4>
+                            </div>
+                            ${persons.map((p, idx) => `
+                                <div class="flex flex-col gap-0.5">
+                                    <label class="font-semibold text-slate-600 text-[11px]">${p}</label>
+                                    <input type="text" id="conj_${v.id}_${idx}" placeholder="..." class="p-1.5 border border-slate-300 rounded-lg bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-300">
+                                </div>
+                            `).join('')}
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="flex gap-2 mt-4">
+                    <button onclick="checkConjugateAll('${task.id}', ${task.points})" class="flex-1 py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition">Rätta alla 18 former</button>
+                    <button onclick="toggleHint('hintConj')" class="px-3 py-2.5 bg-amber-100 text-amber-800 font-bold rounded-xl hover:bg-amber-200 transition">💡 Facit</button>
+                </div>
+
+                <div id="hintConj" class="text-xs bg-amber-50 p-3 rounded-lg border border-amber-200 text-amber-900 hidden leading-relaxed">
+                    <b>Facit:</b><br>
+                    • <b>ir / ser:</b> fui, fuiste, fue, fuimos, fuisteis, fueron<br>
+                    • <b>estar:</b> estuve, estuviste, estuvo, estuvimos, estuvisteis, estuvieron<br>
+                    • <b>tener:</b> tuve, tuviste, tuvo, tuvimos, tuvisteis, tuvieron
+                </div>
+                <p id="conjRes" class="text-xs font-bold text-rose-600 text-center hidden mt-1"></p>
+            `;
+        }
+
+        function checkConjugateAll(taskId, points) {
+            const expected = {
+                irser: ["fui", "fuiste", "fue", "fuimos", "fuisteis", "fueron"],
+                estar: ["estuve", "estuviste", "estuvo", "estuvimos", "estuvisteis", "estuvieron"],
+                tener: ["tuve", "tuviste", "tuvo", "tuvimos", "tuvisteis", "tuvieron"]
+            };
+
+            let allCorrect = true;
+            ['irser', 'estar', 'tener'].forEach(group => {
+                expected[group].forEach((ans, idx) => {
+                    const input = document.getElementById(`conj_${group}_${idx}`);
+                    if (norm(input.value) !== ans) {
+                        allCorrect = false;
+                        input.classList.add('border-rose-500', 'bg-rose-50');
+                        input.classList.remove('border-emerald-500', 'bg-emerald-50');
+                    } else {
+                        input.classList.remove('border-rose-500', 'bg-rose-50');
+                        input.classList.add('border-emerald-500', 'bg-emerald-50');
+                    }
+                });
+            });
+
+            if (allCorrect) completeTask(taskId, points);
+            else {
+                const res = document.getElementById('conjRes');
+                res.innerText = "De rödmarkerade formerna behöver rättas. Kolla i '💡 Facit' om du fastnar!";
+                res.classList.remove('hidden');
+            }
+        }
+
+        // 🟢 GRÖN 3: Memory (8 par)
+        let memoryCards = [], flippedIndices = [], matchedPairs = 0;
+
+        function renderMemoryGame(container, task) {
+            const pairs = [
+                { q: "yo + ir", a: "fui" },
+                { q: "nosotros + ser", a: "fuimos" },
+                { q: "él + ir/ser", a: "fue" },
+                { q: "yo + estar", a: "estuve" },
+                { q: "ellos + estar", a: "estuvieron" },
+                { q: "tú + tener", a: "tuviste" },
+                { q: "ella + tener", a: "tuvo" },
+                { q: "nosotros + tener", a: "tuvimos" }
+            ];
+
+            memoryCards = [];
+            pairs.forEach((item, idx) => {
+                memoryCards.push({ id: idx, text: item.q, side: 'q' });
+                memoryCards.push({ id: idx, text: item.a, side: 'a' });
+            });
+            memoryCards.sort(() => Math.random() - 0.5);
+            flippedIndices = []; matchedPairs = 0;
+
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-3">Para ihop subjekt + verb med rätt form i preteritum (8 par):</p>
+                <div id="memoryGrid" class="grid grid-cols-4 gap-2 text-xs font-bold mb-3">
+                    ${memoryCards.map((card, idx) => `
+                        <button onclick="flipMemoryCard(${idx})" id="memCard_${idx}" class="h-14 bg-indigo-800 text-white rounded-xl shadow transition flex items-center justify-center p-1 text-center">
+                            <i class="fa-solid fa-question text-indigo-300"></i>
+                        </button>
+                    `).join('')}
+                </div>
+                <button onclick="toggleHint('hintMem')" class="w-full py-2 bg-amber-100 text-amber-800 font-bold rounded-xl text-xs hover:bg-amber-200 transition">💡 Facit på paren</button>
+                <p id="hintMem" class="text-xs bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-amber-900 hidden mt-2 leading-relaxed">
+                    ${pairs.map(p => `• ${p.q} = <b>${p.a}</b>`).join('<br>')}
+                </p>
+            `;
+        }
+
+        function flipMemoryCard(idx) {
+            if (flippedIndices.length >= 2 || flippedIndices.includes(idx)) return;
+            const btn = document.getElementById(`memCard_${idx}`);
+            if (btn.disabled) return;
+            btn.innerText = memoryCards[idx].text;
+            btn.className = "h-14 bg-amber-100 text-indigo-900 border-2 border-amber-400 rounded-xl shadow flex items-center justify-center p-1 text-center font-bold text-[11px]";
+            flippedIndices.push(idx);
+
+            if (flippedIndices.length === 2) {
+                const [i1, i2] = flippedIndices;
+                if (memoryCards[i1].id === memoryCards[i2].id && memoryCards[i1].side !== memoryCards[i2].side) {
+                    matchedPairs++;
+                    [i1, i2].forEach(i => {
+                        const b = document.getElementById(`memCard_${i}`);
+                        b.className = "h-14 bg-emerald-500 text-white rounded-xl shadow flex items-center justify-center p-1 text-center font-bold text-[11px] opacity-80 cursor-default";
+                        b.disabled = true;
+                    });
+                    flippedIndices = [];
+                    if (matchedPairs === 8) setTimeout(() => completeTask('task3', 20), 500);
+                } else {
+                    setTimeout(() => {
+                        [i1, i2].forEach(i => {
+                            const b = document.getElementById(`memCard_${i}`);
+                            if (b) {
+                                b.className = "h-14 bg-indigo-800 text-white rounded-xl shadow flex items-center justify-center p-1 text-center";
+                                b.innerHTML = `<i class="fa-solid fa-question text-indigo-300"></i>`;
+                            }
+                        });
+                        flippedIndices = [];
+                    }, 900);
+                }
+            }
+        }
+
+        // 🟢 GRÖN 4: Snabbkoll (10 former)
+        function renderQuickQuiz(container, task) {
+            const items = [
+                { p: "yo + ir", a: "fui" },
+                { p: "tú + estar", a: "estuviste" },
+                { p: "él + tener", a: "tuvo" },
+                { p: "nosotros + ser", a: "fuimos" },
+                { p: "ellos + estar", a: "estuvieron" },
+                { p: "yo + tener", a: "tuve" },
+                { p: "tú + ir", a: "fuiste" },
+                { p: "ella + estar", a: "estuvo" },
+                { p: "nosotros + tener", a: "tuvimos" },
+                { p: "ellos + ser", a: "fueron" }
+            ];
+
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-3">Skriv rätt böjd form i preteritum (10 frågor):</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    ${items.map((q, i) => `
+                        <div class="flex items-center justify-between p-1.5 bg-slate-50 rounded border">
+                            <span>${i+1}. <b>${q.p}</b></span> 
+                            <input type="text" id="qz_${i}" placeholder="..." class="p-1 border rounded w-28">
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="flex gap-2 mt-4">
+                    <button onclick="checkQuickQuiz('${task.id}', ${task.points})" class="flex-1 py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition">Rätta alla 10</button>
+                    <button onclick="toggleHint('hintQz')" class="px-3 py-2.5 bg-amber-100 text-amber-800 font-bold rounded-xl hover:bg-amber-200 transition">💡 Facit</button>
+                </div>
+                <p id="hintQz" class="text-xs bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-amber-900 hidden leading-relaxed">
+                    <b>Facit:</b> 1. fui | 2. estuviste | 3. tuvo | 4. fuimos | 5. estuvieron | 6. tuve | 7. fuiste | 8. estuvo | 9. tuvimos | 10. fueron
+                </p>
+                <p id="qzRes" class="text-xs font-bold text-rose-600 text-center hidden mt-1"></p>
+            `;
+        }
+
+        function checkQuickQuiz(taskId, points) {
+            const keys = ['fui', 'estuviste', 'tuvo', 'fuimos', 'estuvieron', 'tuve', 'fuiste', 'estuvo', 'tuvimos', 'fueron'];
+            let correct = true;
+            for (let i = 0; i < 10; i++) {
+                if (norm(document.getElementById(`qz_${i}`).value) !== keys[i]) {
+                    correct = false; break;
+                }
+            }
+            if (correct) completeTask(taskId, points);
+            else {
+                const res = document.getElementById('qzRes');
+                res.innerText = "Något svar blev fel. Klicka på '💡 Facit' för att dubbelkolla!";
+                res.classList.remove('hidden');
+            }
+        }
+
+        // 🟡 GUL 5: Lucktext i meningar (8 meningar)
+        function renderContextGapfill(container, task) {
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-3">Böj verbet inom parentes i preteritum:</p>
+                <div class="space-y-2 text-xs">
+                    <div>1. Ayer yo ________ (ir) al cine con mis amigos. <input type="text" id="gap0" class="p-1 border rounded w-28 ml-1"></div>
+                    <div>2. La película ________ (ser) muy buena. <input type="text" id="gap1" class="p-1 border rounded w-28 ml-1"></div>
+                    <div>3. Nosotros ________ (estar) en casa toda la tarde. <input type="text" id="gap2" class="p-1 border rounded w-28 ml-1"></div>
+                    <div>4. El lunes pasado yo ________ (tener) un examen difícil. <input type="text" id="gap3" class="p-1 border rounded w-28 ml-1"></div>
+                    <div>5. ¿Dónde ________ (estar, tú) anoche? <input type="text" id="gap4" class="p-1 border rounded w-28 ml-1"></div>
+                    <div>6. Mis padres ________ (ir) a España el año pasado. <input type="text" id="gap5" class="p-1 border rounded w-28 ml-1"></div>
+                    <div>7. Ella ________ (tener) que trabajar el sábado. <input type="text" id="gap6" class="p-1 border rounded w-28 ml-1"></div>
+                    <div>8. Nosotros ________ (ser) los primeros en llegar. <input type="text" id="gap7" class="p-1 border rounded w-28 ml-1"></div>
+
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="checkContextGapfill('${task.id}', ${task.points})" class="flex-1 py-2.5 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-700 transition">Rätta alla 8</button>
+                        <button onclick="toggleHint('hintGap')" class="px-3 py-2.5 bg-amber-100 text-amber-800 font-bold rounded-xl hover:bg-amber-200 transition">💡 Facit</button>
+                    </div>
+                    <p id="hintGap" class="text-xs bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-amber-900 hidden leading-relaxed">
+                        <b>Facit:</b> 1. fui | 2. fue | 3. estuvimos | 4. tuve | 5. estuviste | 6. fueron | 7. tuvo | 8. fuimos
+                    </p>
+                    <p id="gapRes" class="text-xs font-bold text-rose-600 text-center hidden mt-1"></p>
+                </div>
+            `;
+        }
+
+        function checkContextGapfill(taskId, points) {
+            const answers = ['fui', 'fue', 'estuvimos', 'tuve', 'estuviste', 'fueron', 'tuvo', 'fuimos'];
+            let correct = true;
+            for (let i = 0; i < 8; i++) {
+                if (norm(document.getElementById(`gap${i}`).value) !== answers[i]) {
+                    correct = false; break;
+                }
+            }
+            if (correct) completeTask(taskId, points);
+            else {
+                const res = document.getElementById('gapRes');
+                res.innerText = "Något verb blev inte helt rätt. Kolla i '💡 Facit' om du behöver hjälp!";
+                res.classList.remove('hidden');
+            }
+        }
+
+        // 🟡 GUL 6: Flerval (8 frågor)
+        function renderMultipleChoice(container, task) {
+            const mcQuestions = [
+                { q: "1. Ayer yo ___ mucho frío en el parque.", opts: ["estuve", "tuve", "fui", "estuvo"], correct: 1 },
+                { q: "2. El concierto ___ increíble.", opts: ["estuvo", "tuvo", "fue", "fui"], correct: 2 },
+                { q: "3. El verano pasado nosotros ___ en Grecia.", opts: ["estuvimos", "tuvimos", "estuvieron", "fuimos"], correct: 0 },
+                { q: "4. ¿A qué hora ___ (tú) a la fiesta?", opts: ["tuviste", "estuviste", "fuiste", "fue"], correct: 2 },
+                { q: "5. Ellos no ___ tiempo para comer.", opts: ["fueron", "estuvieron", "tuvieron", "tuvo"], correct: 2 },
+                { q: "6. "Fui a Madrid" betyder:", opts: ["Jag var glad", "Jag åkte till Madrid", "Jag hade Madrid", "Han åkte till Madrid"], correct: 1 },
+                { q: "7. María ___ enferma la semana pasada.", opts: ["fue", "tuvo", "estuvo", "fui"], correct: 2 },
+                { q: "8. Mis amigos y yo ___ al estadio el domingo.", opts: ["fuimos", "estuvimos", "tuvimos", "fueron"], correct: 0 }
+            ];
+
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-3">Välj rätt verb och form i preteritum (8 frågor):</p>
+                <div class="space-y-3 text-xs">
+                    ${mcQuestions.map((item, idx) => `
+                        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                            <p class="font-bold text-slate-800 mb-1.5">${item.q}</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                ${item.opts.map((opt, oIdx) => `
+                                    <label class="flex items-center gap-1.5 p-1.5 bg-white rounded border border-slate-200 cursor-pointer hover:bg-indigo-50">
+                                        <input type="radio" name="mc_${idx}" value="${oIdx}">
+                                        <span>${opt}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="flex gap-2 mt-4">
+                    <button onclick="checkMultipleChoice('${task.id}', ${task.points})" class="flex-1 py-2.5 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-700 transition">Rätta</button>
+                    <button onclick="toggleHint('hintMC')" class="px-3 py-2.5 bg-amber-100 text-amber-800 font-bold rounded-xl hover:bg-amber-200 transition">💡 Facit</button>
+                </div>
+                <p id="hintMC" class="text-xs bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-amber-900 hidden">
+                    <b>Rätta svar:</b> 1. tuve | 2. fue | 3. estuvimos (obs! även fuimos går om man menar 'reste till', här menas 'befann sig i') | 4. fuiste | 5. tuvieron | 6. Jag åkte till Madrid | 7. estuvo | 8. fuimos
+                </p>
+                <p id="mcRes" class="text-xs font-bold text-rose-600 text-center hidden mt-1"></p>
+            `;
+        }
+
+        function checkMultipleChoice(taskId, points) {
+            const correctOpts = [1, 2, 0, 2, 2, 1, 2, 0];
+            let allCorrect = true;
+            for (let i = 0; i < 8; i++) {
+                const selected = document.querySelector(`input[name="mc_${i}"]:checked`);
+                if (!selected || parseInt(selected.value) !== correctOpts[i]) {
+                    allCorrect = false; break;
+                }
+            }
+            if (allCorrect) completeTask(taskId, points);
+            else {
+                const res = document.getElementById('mcRes');
+                res.innerText = "Några svar blev fel eller missades. Kolla igen!";
+                res.classList.remove('hidden');
+            }
+        }
+
+        // 🟡 GUL 7: Byt från presens till preteritum
+        function renderTransformTense(container, task) {
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-3">Skriv om verbet från <b>presens (nu)</b> till <b>preteritum (då)</b> med samma person:</p>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between items-center"><span>1. voy (jag går/åker) → </span> <input type="text" id="tt0" placeholder="..." class="p-1 border rounded w-36"></div>
+                    <div class="flex justify-between items-center"><span>2. está (han/hon är) → </span> <input type="text" id="tt1" placeholder="..." class="p-1 border rounded w-36"></div>
+                    <div class="flex justify-between items-center"><span>3. tienes (du har) → </span> <input type="text" id="tt2" placeholder="..." class="p-1 border rounded w-36"></div>
+                    <div class="flex justify-between items-center"><span>4. somos (vi är) → </span> <input type="text" id="tt3" placeholder="..." class="p-1 border rounded w-36"></div>
+                    <div class="flex justify-between items-center"><span>5. tienen (de har) → </span> <input type="text" id="tt4" placeholder="..." class="p-1 border rounded w-36"></div>
+                    <div class="flex justify-between items-center"><span>6. están (de är/befinner sig) → </span> <input type="text" id="tt5" placeholder="..." class="p-1 border rounded w-36"></div>
+
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="checkTransformTense('${task.id}', ${task.points})" class="flex-1 py-2.5 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-700 transition">Rätta</button>
+                        <button onclick="toggleHint('hintTT')" class="px-3 py-2.5 bg-amber-100 text-amber-800 font-bold rounded-xl hover:bg-amber-200 transition">💡 Facit</button>
+                    </div>
+                    <p id="hintTT" class="text-xs bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-amber-900 hidden">
+                        <b>Facit:</b> 1. fui | 2. estuvo | 3. tuviste | 4. fuimos | 5. tuvieron | 6. estuvieron
+                    </p>
+                    <p id="ttRes" class="text-xs font-bold text-rose-600 text-center hidden mt-1"></p>
+                </div>
+            `;
+        }
+
+        function checkTransformTense(taskId, points) {
+            const ans = ['fui', 'estuvo', 'tuviste', 'fuimos', 'tuvieron', 'estuvieron'];
+            let correct = true;
+            for (let i = 0; i < 6; i++) {
+                if (norm(document.getElementById(`tt${i}`).value) !== ans[i]) {
+                    correct = false; break;
+                }
+            }
+            if (correct) completeTask(taskId, points);
+            else {
+                const res = document.getElementById('ttRes');
+                res.innerText = "Kolla i facit om du behöver hjälp med någon form!";
+                res.classList.remove('hidden');
+            }
+        }
+
+        // 🟡 GUL 8: Skriv 5 korta meningar
+        function renderWriteSentences(container, task) {
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-3">Skriv 5 korta meningar i preteritum (minst 3 ord per mening) med följande former:</p>
+                <div class="space-y-2 text-xs">
+                    <div><b>1. fui</b> (jag åkte / gick / var): <input type="text" id="w_0" placeholder="Ayer fui a..." class="w-full p-1.5 border rounded mt-1"></div>
+                    <div><b>2. fue</b> (det var): <input type="text" id="w_1" placeholder="La fiesta fue..." class="w-full p-1.5 border rounded mt-1"></div>
+                    <div><b>3. estuve</b> (jag befann mig / var): <input type="text" id="w_2" placeholder="El domingo estuve en..." class="w-full p-1.5 border rounded mt-1"></div>
+                    <div><b>4. tuvo</b> (hon/han hade): <input type="text" id="w_3" placeholder="Mi amigo tuvo..." class="w-full p-1.5 border rounded mt-1"></div>
+                    <div><b>5. estuvimos</b> (vi var / befann oss): <input type="text" id="w_4" placeholder="Nosotros estuvimos..." class="w-full p-1.5 border rounded mt-1"></div>
+
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="checkWriteSentences('${task.id}', ${task.points})" class="flex-1 py-2.5 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-700 transition">Godkänn alla 5</button>
+                        <button onclick="toggleHint('hintW')" class="px-3 py-2.5 bg-amber-100 text-amber-800 font-bold rounded-xl hover:bg-amber-200 transition">💡 Exempel</button>
+                    </div>
+                    <p id="hintW" class="text-xs bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-amber-900 hidden leading-relaxed">
+                        1. <i>Ayer fui al supermercado.</i><br>
+                        2. <i>El partido fue emocionante.</i><br>
+                        3. <i>El sábado estuve en casa.</i><br>
+                        4. <i>Ella tuvo mucha suerte.</i><br>
+                        5. <i>Nosotros estuvimos en Londres.</i>
+                    </p>
+                    <p id="wRes" class="text-xs font-bold text-rose-600 text-center hidden mt-1"></p>
+                </div>
+            `;
+        }
+
+        function checkWriteSentences(taskId, points) {
+            const targets = ['fui', 'fue', 'estuve', 'tuvo', 'estuvimos'];
+            let correct = true;
+            for (let i = 0; i < 5; i++) {
+                const val = norm(document.getElementById(`w_${i}`).value);
+                const wordCount = val.split(/\s+/).filter(w => w.length > 0).length;
+                if (!val.includes(targets[i]) || wordCount < 3) {
+                    correct = false; break;
+                }
+            }
+            if (correct) completeTask(taskId, points);
+            else {
+                const res = document.getElementById('wRes');
+                res.innerText = "Se till att målverbet är med i varje mening och att varje mening har minst 3 ord!";
+                res.classList.remove('hidden');
+            }
+        }
+
+        // 🔴 RÖD 9: Snabbduellen (10 former på 60s)
+        let speedTimer = null, speedTimeLeft = 60, speedScore = 0, speedIdx = 0, speedActive = false;
+        const speedVerbs = [
+            { q: "yo + ir", a: "fui" },
+            { q: "tú + tener", a: "tuviste" },
+            { q: "él + estar", a: "estuvo" },
+            { q: "nosotros + ser", a: "fuimos" },
+            { q: "ellos + tener", a: "tuvieron" },
+            { q: "yo + estar", a: "estuve" },
+            { q: "ella + ir/ser", a: "fue" },
+            { q: "tú + estar", a: "estuviste" },
+            { q: "ellos + ir", a: "fueron" },
+            { q: "nosotros + tener", a: "tuvimos" }
+        ];
+
+        function renderSpeedChallenge(container, task) {
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-3">Böj 10 former av <b>ir, ser, estar & tener</b> på 60 sekunder! Tryck <b>Enter</b> efter varje svar.</p>
+                <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-xl text-center space-y-3">
+                    <div class="flex justify-between items-center text-sm font-black text-indigo-900">
+                        <span><i class="fa-solid fa-clock text-rose-500"></i> Tid: <span id="speedTimer">60</span>s</span>
+                        <span>Poäng: <span id="speedScore">0</span> / 10</span>
+                    </div>
+                    <div id="speedQuizBox" class="py-4">
+                        <span id="speedTargetWord" class="text-2xl font-black text-indigo-900 block mb-2">Tryck på start!</span>
+                        <input type="text" id="speedAnswer" placeholder="Skriv verbet i preteritum..." disabled class="w-full p-2.5 border rounded-xl text-xs text-center outline-none focus:ring-2 focus:ring-rose-300 mb-3">
+                        <button id="speedStartBtn" onclick="startSpeedQuiz()" class="w-full py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 transition">▶ Starta spelet</button>
+                    </div>
+                    <button onclick="toggleHint('hintSpeed')" class="w-full py-2 bg-amber-100 text-amber-800 font-bold rounded-xl text-xs hover:bg-amber-200 transition">💡 Fusklapp</button>
+                    <p id="hintSpeed" class="text-xs bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-amber-900 hidden text-left">
+                        <b>ir/ser:</b> fui, fuiste, fue, fuimos, fuisteis, fueron<br>
+                        <b>estar:</b> estuv- (e, iste, o, imos, isteis, ieron)<br>
+                        <b>tener:</b> tuv- (e, iste, o, imos, isteis, ieron)
+                    </p>
+                </div>
+            `;
+        }
+
+        function startSpeedQuiz() {
+            speedTimeLeft = 60; speedScore = 0; speedIdx = 0; speedActive = true;
+            document.getElementById('speedStartBtn').style.display = 'none';
+            const input = document.getElementById('speedAnswer');
+            input.disabled = false; input.focus();
+            input.onkeyup = (e) => { if (e.key === 'Enter') checkSpeedAnswer(); };
+            nextSpeedWord();
+            speedTimer = setInterval(() => {
+                speedTimeLeft--;
+                const el = document.getElementById('speedTimer');
+                if (el) el.innerText = speedTimeLeft;
+                if (speedTimeLeft <= 0) { clearInterval(speedTimer); endSpeedQuiz(); }
+            }, 1000);
+        }
+
+        function nextSpeedWord() {
+            if (speedIdx >= speedVerbs.length) speedIdx = 0;
+            document.getElementById('speedTargetWord').innerText = speedVerbs[speedIdx].q;
+            document.getElementById('speedAnswer').value = '';
+        }
+
+        function checkSpeedAnswer() {
+            if (!speedActive) return;
+            const val = norm(document.getElementById('speedAnswer').value);
+            if (val === speedVerbs[speedIdx].a) {
+                speedScore++;
+                document.getElementById('speedScore').innerText = speedScore;
+            }
+            speedIdx++;
+            if (speedScore >= 10) { clearInterval(speedTimer); endSpeedQuiz(true); }
+            else nextSpeedWord();
+        }
+
+        function endSpeedQuiz(win = false) {
+            speedActive = false;
+            const box = document.getElementById('speedQuizBox');
+            if (!box) return;
+            if (win || speedScore >= 10) {
+                box.innerHTML = `<p class="text-emerald-700 font-bold text-sm">¡Bravo! Du klarade alla 10!</p>`;
+                setTimeout(() => completeTask('task9', 30), 1000);
+            } else {
+                box.innerHTML = `<p class="text-rose-600 font-bold text-sm mb-2">Du fick ${speedScore} av 10 rätt.</p>
+                <button onclick="openTask('task9')" class="px-4 py-2 bg-indigo-600 text-white font-bold rounded-xl text-xs">Försök igen</button>`;
+            }
+        }
+
+        // 🔴 RÖD 10: Min helg (50 ord)
+        function renderWriteFullText(container, task) {
+            container.innerHTML = `
+                <p class="text-sm text-slate-600 mb-2">Berätta om din helg (<b>minst 50 ord</b>). Använd <b>minst 5 av dessa former</b>:</p>
+                <div class="bg-indigo-50 border border-indigo-200 p-2.5 rounded-xl text-xs text-indigo-900 mb-3 flex flex-wrap gap-1.5 font-bold">
+                    <span class="bg-indigo-200 px-2 py-0.5 rounded">fui</span>
+                    <span class="bg-indigo-200 px-2 py-0.5 rounded">fue</span>
+                    <span class="bg-indigo-200 px-2 py-0.5 rounded">fuimos</span>
+                    <span class="bg-indigo-200 px-2 py-0.5 rounded">estuve</span>
+                    <span class="bg-indigo-200 px-2 py-0.5 rounded">estuvimos</span>
+                    <span class="bg-indigo-200 px-2 py-0.5 rounded">tuve</span>
+                    <span class="bg-indigo-200 px-2 py-0.5 rounded">tuvimos</span>
+                    <span class="bg-indigo-200 px-2 py-0.5 rounded">estuvo</span>
+                </div>
+                <textarea id="fullText" rows="6" oninput="countWords('fullText', 'textCounter')" placeholder="El fin de semana pasado fue muy bueno. El sábado fui..." class="w-full p-3 border rounded-xl text-xs outline-none focus:ring-2 focus:ring-rose-300"></textarea>
+                <div class="flex justify-between items-center text-xs mt-1 mb-3">
+                    <span id="textCounter" class="font-bold text-indigo-700">0 / 50 ord</span>
+                    <button onclick="toggleHint('hintText')" class="text-rose-700 font-bold hover:underline">💡 Exempeltext</button>
+                </div>
+                <p id="hintText" class="text-xs bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-amber-900 hidden mb-3 leading-relaxed">
+                    <i>El fin de semana pasado fue muy divertido. El sábado por la mañana fui al centro con mi familia. Estuvimos allí durante tres horas y después fuimos a un restaurante italiano. La comida estuvo deliciosa. Por la tarde tuve que estudiar un poco, pero el domingo estuve con mis amigos en el parque. Tuvimos un día fantástico.</i>
+                </p>
+                <button onclick="checkWriteFullText('${task.id}', ${task.points})" class="w-full py-3 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 transition">Lämna in min text</button>
+                <div id="fullTextRes" class="text-xs font-bold text-rose-600 text-center hidden mt-2 p-2 bg-rose-50 rounded-lg border border-rose-200"></div>
+            `;
+        }
+
+        function checkWriteFullText(taskId, points) {
+            const txt = norm(document.getElementById('fullText').value);
+            const words = txt ? txt.split(/\s+/).filter(w => w.length > 0).length : 0;
+            const targets = ['fui', 'fue', 'fuimos', 'estuve', 'estuvimos', 'tuve', 'tuvimos', 'estuvo'];
+            let found = 0;
+            targets.forEach(t => { if (txt.includes(t)) found++; });
+
+            const res = document.getElementById('fullTextRes');
+            if (words < 50) {
+                res.innerHTML = `Din text har endast <b>${words} ord</b>. Skriv minst 50 ord!`;
+                res.classList.remove('hidden');
+            } else if (found < 5) {
+                res.innerHTML = `Bra längd (${words} ord), men du behöver ha med minst 5 av målverben (${found}/5 hittades).`;
+                res.classList.remove('hidden');
+            } else {
+                completeTask(taskId, points);
+            }
+        }
+    </script>
+</body>
+</html>
